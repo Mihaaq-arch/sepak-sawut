@@ -1,12 +1,50 @@
 <!doctype html>
 <html lang="id">
-<head><meta charset="utf-8"><title>Sepak Sawut — satu match kecil (samping)</title>
-<style>body{margin:0;background:#111;color:#eee;font:14px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif}canvas{display:block;margin:12px auto;background:#1a2b1a;border:1px solid #444;max-width:100%;height:auto;touch-action:none}#info{text-align:center}#fs{display:block;margin:2px auto 10px;padding:8px 20px;font:700 15px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif;background:#ffd23f;color:#222;border:3px solid #fff;border-radius:999px;cursor:pointer}</style>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sepak Sawut — satu match kecil (samping)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','system-ui','sans-serif'],mono:['JetBrains Mono','ui-monospace','monospace']}}}}</script>
+<style>
+body{background:#050508}
+.grid-bg{background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(ellipse 90% 60% at 50% 0%,#000 40%,transparent 100%)}
+.glow{background:radial-gradient(ellipse 55% 40% at 50% -5%,rgba(129,140,248,.25),rgba(167,139,250,.08) 45%,transparent 70%)}
+canvas{touch-action:none}
+</style>
 </head>
-<body>
-<canvas id="g" width="640" height="360"></canvas>
-<button id="fs">⛶ Layar penuh</button>
-<p id="info">Match 60 detik, tempo cepat. A/D atau tombol sentuh untuk gerak, W lompat, S jatuh cepat, R ulang skor (di HP: ketuk tombol MAIN LAGI saat match selesai), tombol Layar penuh untuk fullscreen di HP. Jebolkan jaring kanan sebelum jaring Anda jebol — pemenang ronde memilih kartu.</p>
+<body class="font-sans text-neutral-300 antialiased selection:bg-indigo-500/30">
+<div class="pointer-events-none fixed inset-0 grid-bg"></div>
+<div class="pointer-events-none fixed inset-x-0 top-0 h-[420px] glow"></div>
+
+<header class="relative sticky top-0 z-10 border-b border-white/5 bg-[#050508]/80 backdrop-blur-md">
+  <nav class="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+    <a href="https://mihaaq-arch.github.io/" class="font-mono text-sm font-semibold tracking-widest text-white">MIHAAQ<span class="text-indigo-400">.</span></a>
+    <div class="flex gap-6 font-mono text-[11px] uppercase tracking-[0.18em] text-neutral-400">
+      <a class="transition hover:text-white" href="https://mihaaq-arch.github.io/">Home</a>
+      <a class="transition hover:text-white" href="https://mihaaq-arch.github.io/case-fee-split.html">Case study</a>
+      <a class="transition hover:text-white" href="https://mihaaq-arch.github.io/poolsplit.html">Pool Split</a>
+    </div>
+  </nav>
+</header>
+
+<main class="relative mx-auto max-w-3xl px-4 pb-10 sm:px-6">
+  <section class="pt-10 text-center sm:pt-14">
+    <p class="font-mono text-[11px] uppercase tracking-[0.3em] text-indigo-300/80">Prototype · Kaisar × Fangolier</p>
+    <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Sepak <span class="bg-gradient-to-r from-indigo-400 via-violet-400 to-fuchsia-400 bg-clip-text text-transparent">Sawut</span></h1>
+  </section>
+
+  <div class="mt-8 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-2 shadow-[0_0_80px_rgba(99,102,241,0.12)]">
+    <canvas id="g" width="640" height="360" class="block h-auto w-full rounded-xl"></canvas>
+  </div>
+
+  <div class="mt-5 flex justify-center">
+    <button id="fs" class="rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-black transition hover:bg-neutral-200">⛶ Layar penuh</button>
+  </div>
+
+  <p id="info" class="mx-auto mt-5 max-w-2xl rounded-xl border border-white/10 bg-white/[0.03] px-5 py-3 text-center font-mono text-[13px] leading-relaxed text-neutral-400">Match 60 detik, tempo cepat. A/D atau tombol sentuh untuk gerak, W lompat, S jatuh cepat, R ulang skor (di HP: ketuk tombol MAIN LAGI saat match selesai), tombol Layar penuh untuk fullscreen di HP. Jebolkan jaring kanan sebelum jaring Anda jebol — pemenang ronde memilih kartu.</p>
+
+  <footer class="mt-10 border-t border-white/5 pt-6 text-center font-mono text-xs text-neutral-600">© Mihaaq · Sepak Sawut — prototype</footer>
+</main>
 <script>
 // Starter Draf B — tampang samping ala fighter, aset sprite dari Fangolier:
 // karakter chibi 4 frame, bola anyaman 5 fase bakar, ring api 4 frame (folder assets/).
