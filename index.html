@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sepak Sawut — satu match kecil (samping)</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sepak Sawut · satu match kecil (samping)</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -10,6 +10,8 @@ body{background:#050508}
 .grid-bg{background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(ellipse 90% 60% at 50% 0%,#000 40%,transparent 100%)}
 .glow{background:radial-gradient(ellipse 55% 40% at 50% -5%,rgba(129,140,248,.25),rgba(167,139,250,.08) 45%,transparent 70%)}
 canvas{touch-action:none}
+#panggung:fullscreen{background:#050508;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:0}
+#panggung:fullscreen canvas{width:100%;height:100%;object-fit:contain}
 </style>
 </head>
 <body class="font-sans text-neutral-300 antialiased selection:bg-indigo-500/30">
@@ -33,7 +35,7 @@ canvas{touch-action:none}
     <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Sepak <span class="bg-gradient-to-r from-indigo-400 via-violet-400 to-fuchsia-400 bg-clip-text text-transparent">Sawut</span></h1>
   </section>
 
-  <div class="mt-8 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-2 shadow-[0_0_80px_rgba(99,102,241,0.12)]">
+  <div id="panggung" class="mt-8 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-2 shadow-[0_0_80px_rgba(99,102,241,0.12)]">
     <canvas id="g" width="640" height="360" class="block h-auto w-full rounded-xl"></canvas>
   </div>
 
@@ -41,16 +43,16 @@ canvas{touch-action:none}
     <button id="fs" class="rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-black transition hover:bg-neutral-200">⛶ Layar penuh</button>
   </div>
 
-  <p id="info" class="mx-auto mt-5 max-w-2xl rounded-xl border border-white/10 bg-white/[0.03] px-5 py-3 text-center font-mono text-[13px] leading-relaxed text-neutral-400">Match 60 detik, tempo cepat. A/D atau tombol sentuh untuk gerak, W lompat, S jatuh cepat, R ulang skor (di HP: ketuk tombol MAIN LAGI saat match selesai), tombol Layar penuh untuk fullscreen di HP. Jebolkan jaring kanan sebelum jaring Anda jebol — pemenang ronde memilih kartu.</p>
+  <p id="info" class="mx-auto mt-5 max-w-2xl rounded-xl border border-white/10 bg-white/[0.03] px-5 py-3 text-center font-mono text-[13px] leading-relaxed text-neutral-400">Match 60 detik, tempo cepat. A/D atau tombol sentuh untuk gerak, W lompat, S jatuh cepat, R ulang skor (di HP: ketuk tombol MAIN LAGI saat match selesai), tombol Layar penuh untuk fullscreen di HP. Jebolkan jaring kanan sebelum jaring Anda jebol · pemenang ronde memilih kartu.</p>
 
-  <footer class="mt-10 border-t border-white/5 pt-6 text-center font-mono text-xs text-neutral-600">© Mihaaq · Sepak Sawut — prototype</footer>
+  <footer class="mt-10 border-t border-white/5 pt-6 text-center font-mono text-xs text-neutral-600">© Mihaaq · Sepak Sawut · prototype</footer>
 </main>
 <script>
-// Starter Draf B — tampang samping ala fighter, aset sprite dari Fangolier:
+// Starter Draf B · tampang samping ala fighter, aset sprite dari Fangolier:
 // karakter chibi 4 frame, bola anyaman 5 fase bakar, ring api 4 frame (folder assets/).
 // Bila gambar gagal dimuat, gambar cadangan (stickman + lingkaran) yang dipakai.
 // Bola terbakar bertahap (5 fase) selama satu match: begitu habis terbakar, match berakhir
-// dan skor + sisa daya tahan jaring dihitung — durasi bakar = durasi match (60 detik).
+// dan skor + sisa daya tahan jaring dihitung · durasi bakar = durasi match (60 detik).
 const cv = document.getElementById('g'), cx = cv.getContext('2d');
 const info = document.getElementById('info');
 const GROUND = 330, GRAV = 0.3, POST_R = 4, CELL = 256;
@@ -68,18 +70,18 @@ let overAlasan = '';
 let gila = false;   // fase akhir komedik: bola makin cepat + mengecil, pemain membesar
 let skorP = 0, skorE = 0;
 let jeda = 90;              // hitung mundur 3-2-1 di awal tiap ronde
-let sisa = 60 * 60;         // waktu match: 60 detik (diperpendek dari 90 — masukan Fangolier)
+let sisa = 60 * 60;         // waktu match: 60 detik (diperpendek dari 90 · masukan Fangolier)
 const parts = [];           // partikel: jejak api bola + ledakan kena jaring
 function rrect(x, y, w, h, r) {   // kotak bersudut membulat untuk UI kartun
   cx.beginPath(); cx.moveTo(x + r, y);
   cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r);
   cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath();
 }
-// Tombol layar penuh (mobile): Fullscreen API — jalan di Android/PC; Safari iPhone tidak mendukung fullscreen web.
+// Tombol layar penuh (mobile): Fullscreen API · jalan di Android/PC; Safari iPhone tidak mendukung fullscreen web.
 const tombolFS = document.getElementById('fs');
 if (tombolFS) tombolFS.addEventListener('click', () => {
   nyalakanAudio();
-  const el = document.documentElement;
+  const el = document.getElementById('panggung') || document.documentElement;
   try {
     const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
     if (req) { const pr = req.call(el); if (pr && pr.catch) pr.catch(() => {}); }
@@ -91,7 +93,7 @@ function sembur(x, y, n, warna) {
 }
 let pilih = false;   // jeda pilih kartu setelah satu jaring jebol
 let spanduk = null;  // tulisan besar heboh sesaat: { teks, warna, t }
-// Suara sintesis WebAudio — tanpa berkas sampel: tendangan, kena jaring, gol, sorak, akhir match.
+// Suara sintesis WebAudio · tanpa berkas sampel: tendangan, kena jaring, gol, sorak, akhir match.
 let AC = null;
 function nyalakanAudio() {
   if (typeof window === 'undefined') return;
@@ -156,7 +158,7 @@ function pilihKartu(i) {
   if (!pilih) return;
   pilih = false;
   terapkanKartu(P, i);
-  info.textContent = 'Anda mengambil ' + KARTU[i].nama + ' — ' + KARTU[i].efek + '. Ronde baru!';
+  info.textContent = 'Anda mengambil ' + KARTU[i].nama + ' · ' + KARTU[i].efek + '. Ronde baru!';
   resetRonde();
 }
 
@@ -184,7 +186,7 @@ function akhiriMatch(alasan) {
   over = true;
   overAlasan = alasan;
   bunyiAkhir(skorP === skorE ? 0 : skorP > skorE ? 1 : -1);
-  info.textContent = alasan + ' — skor akhir Anda ' + skorP + ' : ' + skorE + ' Musuh. Jaring Anda tersisa ' + NETL.hp + ', musuh ' + NETR.hp + '. Tekan R untuk main lagi.';
+  info.textContent = alasan + ' · skor akhir Anda ' + skorP + ' : ' + skorE + ' Musuh. Jaring Anda tersisa ' + NETL.hp + ', musuh ' + NETR.hp + '. Tekan R untuk main lagi.';
 }
 
 const keys = {};
@@ -280,17 +282,17 @@ function kenaJaring(net, dariKiri, nama) {
       bunyiGol(dariKiri);
       if (dariKiri) {
         pilih = true;
-        info.textContent = 'JARING ' + nama + ' JEBOL' + (panas ? ' TERBAKAR PANAS' : '') + ' — skor Anda ' + skorP + ' : ' + skorE + ' Musuh. Pilih kartu Anda (klik atau tekan 1/2/3).';
+        info.textContent = 'JARING ' + nama + ' JEBOL' + (panas ? ' TERBAKAR PANAS' : '') + ' · skor Anda ' + skorP + ' : ' + skorE + ' Musuh. Pilih kartu Anda (klik atau tekan 1/2/3).';
       } else {
         const ambil = Math.floor(Math.random() * 3);
         terapkanKartu(E, ambil);
-        info.textContent = 'JARING ' + nama + ' JEBOL — skor Anda ' + skorP + ' : ' + skorE + ' Musuh. Musuh mengambil ' + KARTU[ambil].nama + '. Ronde baru!';
+        info.textContent = 'JARING ' + nama + ' JEBOL · skor Anda ' + skorP + ' : ' + skorE + ' Musuh. Musuh mengambil ' + KARTU[ambil].nama + '. Ronde baru!';
         resetRonde();
       }
     } else {
       B.x = net.front + (dariKiri ? -B.r - 1 : B.r + 1);
       B.vx = (dariKiri ? -1 : 1) * Math.abs(B.vx) * 0.95;   // pantulan tali gawang: bola mental kuat, main tidak berhenti
-      info.textContent = 'Kena jaring ' + nama + (panas ? ' — bola panas membakar lebih dalam!' : '') + ' Daya tahannya tersisa ' + net.hp + '.';
+      info.textContent = 'Kena jaring ' + nama + (panas ? ' · bola panas membakar lebih dalam!' : '') + ' Daya tahannya tersisa ' + net.hp + '.';
     }
   }
   const jauh = dariKiri ? B.x < net.front - 20 : B.x > net.front + 20;
@@ -305,7 +307,7 @@ function step() {
   if (--sisa <= 0) { akhiriMatch('WAKTU HABIS'); return; }
   if (!gila && (sisa < 10 * 60 || B.umur >= BURN_MAX * 0.75)) {
     gila = true;
-    spanduk = { teks: 'FASE AKHIR — BOLA LIAR!', warna: '#ff9f1c', t: 0 };
+    spanduk = { teks: 'FASE AKHIR · BOLA LIAR!', warna: '#ff9f1c', t: 0 };
   }
   const g = pad();
   let ax = 0, jump = false, drop = false;
@@ -407,17 +409,21 @@ function gambarBola() {
 }
 function gambarPilih() {
   if (!pilih) return;
-  cx.fillStyle = 'rgba(0,0,0,0.72)'; cx.fillRect(0, 0, cv.width, cv.height);
-  cx.fillStyle = '#ffd23f'; cx.font = 'bold 18px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif'; cx.textAlign = 'center';
-  cx.fillText('JARING JEBOL — PILIH KARTU ANDA', cv.width / 2, 92);
+  cx.fillStyle = 'rgba(3,3,8,0.78)'; cx.fillRect(0, 0, cv.width, cv.height);
+  cx.fillStyle = '#a5b4fc'; cx.font = '600 10px "JetBrains Mono",ui-monospace,monospace'; cx.textAlign = 'center';
+  cx.fillText('J A R I N G  J E B O L', cv.width / 2, 74);
+  cx.fillStyle = '#fff'; cx.font = '800 20px Inter,system-ui,sans-serif';
+  cx.fillText('Pilih kartu Anda', cv.width / 2, 100);
   KARTU.forEach((k, i) => {
     const x = 70 + i * 180;
-    cx.fillStyle = '#243024'; rrect(x, 130, 160, 110, 14); cx.fill();
-    cx.strokeStyle = '#ffd23f'; cx.lineWidth = 3; cx.stroke();
-    cx.fillStyle = '#eee'; cx.font = 'bold 15px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif';
-    cx.fillText((i + 1) + '. ' + k.nama, x + 80, 168);
-    cx.font = '12px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif'; cx.fillStyle = '#bbb';
-    cx.fillText(k.efek, x + 80, 196);
+    cx.fillStyle = 'rgba(8,8,16,0.94)'; rrect(x, 130, 160, 110, 16); cx.fill();
+    cx.strokeStyle = 'rgba(129,140,248,0.55)'; cx.lineWidth = 1.5; cx.stroke();
+    cx.fillStyle = '#a5b4fc'; cx.font = '600 11px "JetBrains Mono",ui-monospace,monospace';
+    cx.fillText('0' + (i + 1), x + 80, 158);
+    cx.fillStyle = '#fff'; cx.font = '600 15px Inter,system-ui,sans-serif';
+    cx.fillText(k.nama, x + 80, 182);
+    cx.font = '12px Inter,system-ui,sans-serif'; cx.fillStyle = '#9aa3b2';
+    cx.fillText(k.efek, x + 80, 204);
   });
 }
 function draw() {
@@ -430,26 +436,28 @@ function draw() {
   gambarJaring(NETL, false);
   gambarPemain(P);
   gambarPemain(E);
-  // HUD tegas: skor besar ber-outline, meter bakar bola, pip daya tahan jaring, timer.
+  // HUD sistem desain situs: panel kaca gelap, angka mono, label kapital kecil, aksen indigo.
+  const MONO = '"JetBrains Mono",ui-monospace,monospace', SANS = 'Inter,system-ui,sans-serif';
   cx.textAlign = 'center';
-  cx.font = 'bold 30px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif'; cx.lineWidth = 8; cx.strokeStyle = 'rgba(0,0,0,0.85)';
-  cx.strokeText(skorP + ' : ' + skorE, cv.width / 2, 28);
-  cx.fillStyle = '#fff'; cx.fillText(skorP + ' : ' + skorE, cv.width / 2, 28);
-  cx.font = '11px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif'; cx.fillStyle = '#eee';
-  cx.fillText('ANDA — MUSUH', cv.width / 2, 44);
+  rrect(242, 8, 156, 46, 12); cx.fillStyle = 'rgba(5,5,12,0.62)'; cx.fill();
+  cx.lineWidth = 1; cx.strokeStyle = 'rgba(255,255,255,0.16)'; cx.stroke();
+  cx.font = '600 8px ' + MONO; cx.fillStyle = '#a5b4fc';
+  cx.fillText('A N D A · M U S U H', cv.width / 2, 22);
+  cx.font = '600 23px ' + MONO; cx.fillStyle = '#fff';
+  cx.fillText(skorP + ' : ' + skorE, cv.width / 2, 46);
   const bakar = Math.min(1, B.umur / BURN_MAX);
-  rrect(250, 50, 140, 10, 5); cx.fillStyle = 'rgba(0,0,0,0.55)'; cx.fill();
-  cx.lineWidth = 2; cx.strokeStyle = '#fff'; cx.stroke();
-  rrect(250, 50, Math.max(10, 140 * bakar), 10, 5); cx.fillStyle = bakar > 0.75 ? '#ff2e2e' : '#ff9f1c'; cx.fill();
-  cx.font = 'bold 9px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif'; cx.textAlign = 'right'; cx.fillStyle = '#fda';
-  cx.fillText('BOLA', 244, 60);
-  cx.textAlign = 'left'; cx.font = 'bold 9px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif'; cx.fillStyle = '#bbb';
+  rrect(250, 60, 140, 8, 4); cx.fillStyle = 'rgba(5,5,12,0.62)'; cx.fill();
+  cx.lineWidth = 1; cx.strokeStyle = 'rgba(255,255,255,0.16)'; cx.stroke();
+  if (bakar > 0) { const gr = cx.createLinearGradient(250, 0, 390, 0); gr.addColorStop(0, '#ff9f1c'); gr.addColorStop(1, '#ff2e2e'); rrect(250, 60, Math.max(8, 140 * bakar), 8, 4); cx.fillStyle = gr; cx.fill(); }
+  cx.font = '600 8px ' + MONO; cx.textAlign = 'right'; cx.fillStyle = '#cbd5e1';
+  cx.fillText('BOLA', 244, 67);
+  cx.textAlign = 'left'; cx.font = '600 8px ' + MONO; cx.fillStyle = '#cbd5e1';
   cx.fillText('JARINGMU', 10, 36);
   cx.textAlign = 'right'; cx.fillText('JARING MUSUH', cv.width - 10, 36);
-  for (let i = 0; i < NETL.max; i++) { cx.beginPath(); cx.arc(15 + i * 15, 17, 6, 0, 7); cx.fillStyle = i < NETL.hp ? '#ffb703' : 'rgba(255,255,255,0.18)'; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = '#fff'; cx.stroke(); }
-  for (let i = 0; i < NETR.max; i++) { cx.beginPath(); cx.arc(cv.width - 15 - i * 15, 17, 6, 0, 7); cx.fillStyle = i < NETR.hp ? '#ffb703' : 'rgba(255,255,255,0.18)'; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = '#fff'; cx.stroke(); }
-  cx.font = 'bold 13px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif'; cx.fillStyle = '#eee'; cx.textAlign = 'right';
-  cx.fillText(Math.max(0, Math.ceil(sisa / 60)) + ' dtk', cv.width - 10, 58);
+  for (let i = 0; i < NETL.max; i++) { rrect(10 + i * 17, 10, 13, 7, 3.5); cx.fillStyle = i < NETL.hp ? '#818cf8' : 'rgba(255,255,255,0.15)'; cx.fill(); }
+  for (let i = 0; i < NETR.max; i++) { rrect(cv.width - 23 - i * 17, 10, 13, 7, 3.5); cx.fillStyle = i < NETR.hp ? '#818cf8' : 'rgba(255,255,255,0.15)'; cx.fill(); }
+  cx.font = '600 13px ' + MONO; cx.fillStyle = '#e5e7eb'; cx.textAlign = 'right';
+  cx.fillText(Math.max(0, Math.ceil(sisa / 60)) + ' dtk', cv.width - 10, 62);
   cx.textAlign = 'center';
   for (const p of parts) {
     cx.globalAlpha = 1 - p.umur / p.max;
@@ -458,7 +466,7 @@ function draw() {
   cx.globalAlpha = 1;
   gambarBola();
   if (jeda > 0 && !over) {
-    cx.fillStyle = '#fff'; cx.font = 'bold 54px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif'; cx.textAlign = 'center';
+    cx.fillStyle = '#fff'; cx.font = '800 54px Inter,system-ui,sans-serif'; cx.textAlign = 'center';
     cx.fillText(jeda > 30 ? String(Math.ceil((jeda - 30) / 30) + 1) : 'MULAI!', cv.width / 2, 170);
   }
   if (spanduk) {
@@ -470,7 +478,7 @@ function draw() {
     cx.rotate(Math.sin(spanduk.t / 5) * 0.04);   // goyang miring ala kartun
     cx.scale(skala, skala);
     cx.globalAlpha = spanduk.t > 58 ? Math.max(0, 1 - (spanduk.t - 58) / 16) : 1;
-    cx.font = 'bold 64px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif'; cx.textAlign = 'center';
+    cx.font = '800 64px Inter,system-ui,sans-serif'; cx.textAlign = 'center';
     cx.lineWidth = 10; cx.strokeStyle = 'rgba(0,0,0,0.75)';
     cx.strokeText(spanduk.teks, 0, 0);
     cx.fillStyle = spanduk.warna;
@@ -480,27 +488,26 @@ function draw() {
     if (spanduk.t > 74) spanduk = null;
   }
   if (over) {
-    cx.fillStyle = 'rgba(0,0,0,0.72)'; cx.fillRect(0, 0, cv.width, cv.height);
-    cx.fillStyle = '#fff'; cx.font = 'bold 40px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif'; cx.textAlign = 'center';
+    cx.fillStyle = 'rgba(3,3,8,0.78)'; cx.fillRect(0, 0, cv.width, cv.height);
+    cx.fillStyle = '#fff'; cx.font = '800 40px Inter,system-ui,sans-serif'; cx.textAlign = 'center';
     cx.fillText(skorP > skorE ? 'ANDA MENANG' : skorP < skorE ? 'ANDA KALAH' : 'SERI', cv.width / 2, 140);
-    cx.font = 'bold 22px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif';
+    cx.font = '600 22px "JetBrains Mono",ui-monospace,monospace';
     cx.fillText('Skor akhir ' + skorP + ' : ' + skorE, cv.width / 2, 180);
-    cx.font = 'bold 16px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif'; cx.fillStyle = '#ffd23f';
+    cx.font = '600 15px Inter,system-ui,sans-serif'; cx.fillStyle = '#fbbf24';
     cx.fillText(overAlasan, cv.width / 2, 212);
-    cx.font = '14px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif'; cx.fillStyle = '#bbb';
-    cx.fillText('Jaring Anda tersisa ' + NETL.hp + ' — musuh ' + NETR.hp, cv.width / 2, 238);
-    cx.fillStyle = '#ffd23f'; rrect(220, 254, 200, 48, 24); cx.fill();
-    cx.lineWidth = 3; cx.strokeStyle = '#fff'; cx.stroke();
-    cx.fillStyle = '#222'; cx.font = 'bold 19px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif';
-    cx.fillText('↻ MAIN LAGI', cv.width / 2, 286);
-    cx.font = '12px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif'; cx.fillStyle = '#999';
+    cx.font = '13px Inter,system-ui,sans-serif'; cx.fillStyle = '#9aa3b2';
+    cx.fillText('Jaring Anda tersisa ' + NETL.hp + ' · musuh ' + NETR.hp, cv.width / 2, 238);
+    cx.fillStyle = '#fff'; rrect(220, 254, 200, 48, 24); cx.fill();
+    cx.fillStyle = '#000'; cx.font = '600 17px Inter,system-ui,sans-serif';
+    cx.fillText('↻ MAIN LAGI', cv.width / 2, 285);
+    cx.font = '11px "JetBrains Mono",ui-monospace,monospace'; cx.fillStyle = '#6b7280';
     cx.fillText('ketuk tombol di atas, atau tekan R', cv.width / 2, 322);
   }
   if (!pilih) for (const b of BTN) {
-    cx.fillStyle = sentuh[b.k] ? 'rgba(255,209,63,0.55)' : 'rgba(255,255,255,0.14)';
-    rrect(b.x, 292, 52, 52, 12); cx.fill();
-    cx.lineWidth = 3; cx.strokeStyle = 'rgba(255,255,255,0.85)'; cx.stroke();
-    cx.fillStyle = '#eee'; cx.font = '20px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif'; cx.textAlign = 'center';
+    cx.fillStyle = sentuh[b.k] ? 'rgba(129,140,248,0.85)' : 'rgba(8,8,16,0.55)';
+    rrect(b.x, 292, 52, 52, 14); cx.fill();
+    cx.lineWidth = 1.5; cx.strokeStyle = 'rgba(255,255,255,0.28)'; cx.stroke();
+    cx.fillStyle = '#fff'; cx.font = '600 19px Inter,system-ui,sans-serif'; cx.textAlign = 'center';
     cx.fillText(b.label, b.x + 26, 326);
   }
   gambarPilih();
