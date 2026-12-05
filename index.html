@@ -6,7 +6,7 @@
 <body>
 <canvas id="g" width="640" height="360"></canvas>
 <button id="fs">⛶ Layar penuh</button>
-<p id="info">Match 60 detik, tempo cepat. A/D atau tombol sentuh untuk gerak, W lompat, S jatuh cepat, R ulang skor, tombol Layar penuh untuk fullscreen di HP. Jebolkan jaring kanan sebelum jaring Anda jebol — pemenang ronde memilih kartu.</p>
+<p id="info">Match 60 detik, tempo cepat. A/D atau tombol sentuh untuk gerak, W lompat, S jatuh cepat, R ulang skor (di HP: ketuk tombol MAIN LAGI saat match selesai), tombol Layar penuh untuk fullscreen di HP. Jebolkan jaring kanan sebelum jaring Anda jebol — pemenang ronde memilih kartu.</p>
 <script>
 // Starter Draf B — tampang samping ala fighter, aset sprite dari Fangolier:
 // karakter chibi 4 frame, bola anyaman 5 fase bakar, ring api 4 frame (folder assets/).
@@ -168,6 +168,10 @@ cv.addEventListener('pointerdown', e => {
   nyalakanAudio();
   e.preventDefault();
   const p = posisi(e);
+  if (over) {
+    if (p.x >= 220 && p.x <= 420 && p.y >= 254 && p.y <= 302) { resetMatch(); info.textContent = 'Match diulang dari awal.'; }
+    return;
+  }
   if (pilih) {
     KARTU.forEach((k, i) => { const x = 70 + i * 180; if (p.x >= x && p.x <= x + 160 && p.y >= 130 && p.y <= 240) pilihKartu(i); });
     return;
@@ -447,7 +451,12 @@ function draw() {
     cx.fillText(overAlasan, cv.width / 2, 212);
     cx.font = '14px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif'; cx.fillStyle = '#bbb';
     cx.fillText('Jaring Anda tersisa ' + NETL.hp + ' — musuh ' + NETR.hp, cv.width / 2, 238);
-    cx.fillText('Tekan R untuk main lagi', cv.width / 2, 262);
+    cx.fillStyle = '#ffd23f'; rrect(220, 254, 200, 48, 24); cx.fill();
+    cx.lineWidth = 3; cx.strokeStyle = '#fff'; cx.stroke();
+    cx.fillStyle = '#222'; cx.font = 'bold 19px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif';
+    cx.fillText('↻ MAIN LAGI', cv.width / 2, 286);
+    cx.font = '12px "Comic Sans MS","Chalkboard SE",system-ui,sans-serif'; cx.fillStyle = '#999';
+    cx.fillText('ketuk tombol di atas, atau tekan R', cv.width / 2, 322);
   }
   if (!pilih) for (const b of BTN) {
     cx.fillStyle = sentuh[b.k] ? 'rgba(255,209,63,0.55)' : 'rgba(255,255,255,0.14)';
