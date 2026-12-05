@@ -43,7 +43,7 @@ canvas{touch-action:none}
     <button id="fs" class="rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-black transition hover:bg-neutral-200">⛶ Layar penuh</button>
   </div>
 
-  <p id="info" class="mx-auto mt-5 max-w-2xl rounded-xl border border-white/10 bg-white/[0.03] px-5 py-3 text-center font-mono text-[13px] leading-relaxed text-neutral-400">Match 60 detik, tempo cepat. A/D atau tombol sentuh untuk gerak, W lompat, S jatuh cepat, R ulang skor (di HP: ketuk tombol MAIN LAGI saat match selesai), tombol Layar penuh untuk fullscreen di HP. Jebolkan jaring kanan sebelum jaring Anda jebol · pemenang ronde memilih kartu.</p>
+  <p id="info" class="mx-auto mt-5 max-w-2xl rounded-xl border border-white/10 bg-white/[0.03] px-5 py-3 text-center font-mono text-[13px] leading-relaxed text-neutral-400">Match 60 detik, tempo cepat. A/D atau tombol sentuh untuk gerak, W lompat, S jatuh cepat, R ulang skor (di HP: ketuk tombol MAIN LAGI saat match selesai). Bola terbakar 15 detik lalu diganti bola baru saat break time · 15 detik terakhir jaring 1 HP (injury time) · bola yang dibiarkan tak disentuh membakar pemain terakhir yang menyentuhnya. Jebolkan jaring kanan sebelum jaring Anda jebol · pemenang ronde memilih kartu.</p>
 
   <footer class="mt-10 border-t border-white/5 pt-6 text-center font-mono text-xs text-neutral-600">© Mihaaq · Sepak Sawut · prototype</footer>
 </main>
@@ -51,12 +51,16 @@ canvas{touch-action:none}
 // Starter Draf B · tampang samping ala fighter, aset sprite dari Fangolier:
 // karakter chibi 4 frame, bola anyaman 5 fase bakar, ring api 4 frame (folder assets/).
 // Bila gambar gagal dimuat, gambar cadangan (stickman + lingkaran) yang dipakai.
-// Bola terbakar bertahap (5 fase) selama satu match: begitu habis terbakar, match berakhir
-// dan skor + sisa daya tahan jaring dihitung · durasi bakar = durasi match (60 detik).
+// Bola terbakar 15 detik (5 fase) lalu diganti bola baru: break time singkat — permainan
+// berhenti sejenak, waktu match tetap berjalan — bola baru dilempar masuk dari tengah atas,
+// begitu juga di awal tiap ronde. 15 detik terakhir: injury time, daya tahan kedua jaring jadi 1.
+// Bola yang dibiarkan tak disentuh membakar pemain terakhir yang menyentuhnya (masukan Fangolier).
 const cv = document.getElementById('g'), cx = cv.getContext('2d');
 const info = document.getElementById('info');
 const GROUND = 330, GRAV = 0.3, POST_R = 4, CELL = 256;
-const BURN_MAX = 60 * 60;   // bola habis terbakar tepat saat match 60 detik berakhir
+const BURN_MAX = 15 * 60;   // bola habis terbakar setelah 15 detik, lalu diganti bola baru
+const BAKAR_TENGGANG = 4 * 60;   // bola tak disentuh 4 detik: pemain terakhir yang menyentuh mulai terbakar
+const BAKAR_DMG = 10;   // HP hilang per detik saat terbakar (HP pemain 100)
 const IMG = {};
 for (const n of ['char', 'char-enemy', 'bola', 'api', 'gawang']) { IMG[n] = new Image(); IMG[n].src = 'assets/' + n + '-sheet.png'; }
 IMG.bg = new Image(); IMG.bg.src = 'assets/bg.jpg';
@@ -67,7 +71,12 @@ const NETR = { x: 620, y0: 212, y1: GROUND, hp: 3, max: 3, latch: false, front: 
 const NETL = { x: 0,   y0: 212, y1: GROUND, hp: 3, max: 3, latch: false, front: 44 };
 let over = false;
 let overAlasan = '';
+let hasilAkhir = null;   // null = ikut skor; 1 = Anda menang, -1 = Anda kalah (mis. terbakar habis)
 let gila = false;   // fase akhir komedik: bola makin cepat + mengecil, pemain membesar
+let injury = false;   // 15 detik terakhir: daya tahan kedua jaring jadi 1
+let breakT = 0;   // break time saat bola habis terbakar: permainan berhenti, waktu match jalan
+let lemparT = 0;   // animasi bola baru dilempar masuk dari tengah atas
+let sentuhTerakhir = null;   // { m, frame }: pemain terakhir yang menyentuh bola + kapan
 let skorP = 0, skorE = 0;
 let jeda = 90;              // hitung mundur 3-2-1 di awal tiap ronde
 let sisa = 60 * 60;         // waktu match: 60 detik (diperpendek dari 90 · masukan Fangolier)
@@ -163,29 +172,47 @@ function pilihKartu(i) {
 }
 
 function buatPemain(x, warna, hadap) {
-  return { x, y: GROUND, vy: 0, s: 3.2, warna, hadap, kickT: 0, kickX: hadap, kickY: -1, gerak: false };
+  return { x, y: GROUND, vy: 0, s: 3.2, warna, hadap, kickT: 0, kickX: hadap, kickY: -1, gerak: false, hp: 100, maxHp: 100 };
 }
 const P = buatPemain(120, '#eee', 1); P.sheet = 'char'; P.s = 4.2;   // tempo cepat: lari lebih laju
 const E = buatPemain(520, '#f88', -1); E.sheet = 'char-enemy';   // musuh: sprite sama, versi lebih gelap
 E.s = 3.0; E.kuat = 0.75; E.rumah = 540; E.target = E.rumah; E.pikir = 0;
 
+function siapkanLemparan() {
+  // Bola baru dilempar masuk dari tengah atas (dipakai di awal ronde + saat break time).
+  B.x = 320; B.y = -30; B.vx = 0; B.vy = 0; B.umur = 0;
+  lemparT = 60;
+  sentuhTerakhir = null;   // bola baru belum disentuh siapa pun
+}
+function animasiLempar() {
+  if (lemparT <= 0) return;
+  lemparT--;
+  const p = 1 - lemparT / 60, e = 1 - Math.pow(1 - p, 3);   // ease-out: cepat lalu mendarat halus
+  B.y = -30 + 210 * e;
+  if (lemparT === 0) B.y = 180;
+}
 function resetRonde() {
-  B.x = 320; B.y = 180; B.vx = 0; B.vy = 0; B.umur = 0;
+  siapkanLemparan();
   gila = false;
-  NETR.hp = NETR.max; NETR.latch = false; NETL.hp = NETL.max; NETL.latch = false;
+  // Injury time: jaring tetap 1 HP sampai match selesai, walau ronde diulang.
+  NETR.hp = injury ? 1 : NETR.max; NETR.latch = false;
+  NETL.hp = injury ? 1 : NETL.max; NETL.latch = false;
   P.x = 120; P.y = GROUND; P.vy = 0; E.x = 520; E.y = GROUND; E.vy = 0;
   jeda = 90;
 }
 function resetMatch() {
-  skorP = 0; skorE = 0; over = false; overAlasan = ''; sisa = 60 * 60;
-  P.s = 4.2; P.kuat = 1; E.s = 3.0; E.kuat = 0.75;
+  skorP = 0; skorE = 0; over = false; overAlasan = ''; hasilAkhir = null; sisa = 60 * 60;
+  injury = false; breakT = 0;
+  P.s = 4.2; P.kuat = 1; P.hp = P.maxHp; E.s = 3.0; E.kuat = 0.75; E.hp = E.maxHp;
   NETL.max = 3; NETR.max = 3;
   resetRonde();
 }
-function akhiriMatch(alasan) {
+function akhiriMatch(alasan, hasil) {
   over = true;
   overAlasan = alasan;
-  bunyiAkhir(skorP === skorE ? 0 : skorP > skorE ? 1 : -1);
+  hasilAkhir = (hasil === undefined ? null : hasil);
+  const h = hasilAkhir === null ? (skorP === skorE ? 0 : skorP > skorE ? 1 : -1) : hasilAkhir;
+  bunyiAkhir(h);
   info.textContent = alasan + ' · skor akhir Anda ' + skorP + ' : ' + skorE + ' Musuh. Jaring Anda tersisa ' + NETL.hp + ', musuh ' + NETR.hp + '. Tekan R untuk main lagi.';
 }
 
@@ -229,6 +256,7 @@ function pad() {
 function tendang(m, dir) {
   const dx = B.x - m.x, dy = B.y - (m.y - 42), d = Math.hypot(dx, dy) || 1;
   if (d >= 68) return;
+  sentuhTerakhir = { m, frame };   // kaki menyentuh bola: apinya dijaga, hitung mundur bakar diulang
   bunyiTendang(m);
   m.kickT = 8; m.kickX = dx / d; m.kickY = dy / d;
   const k = m.kuat || 1;
@@ -298,16 +326,39 @@ function kenaJaring(net, dariKiri, nama) {
   const jauh = dariKiri ? B.x < net.front - 20 : B.x > net.front + 20;
   if (jauh) net.latch = false;
 }
+function updateParts() {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.vy += 0.15; p.x += p.vx; p.y += p.vy;
+    if (++p.umur >= p.max || p.y > GROUND) parts.splice(i, 1);
+  }
+}
 function step() {
   if (pilih) return;
   if (keys.r) { keys.r = false; resetMatch(); info.textContent = 'Match diulang dari awal.'; }
   if (over) return;
   frame++;
-  if (jeda > 0) { jeda--; return; }
+  if (breakT > 0) {
+    // Break time: permainan berhenti sejenak, tapi waktu match tetap berjalan.
+    breakT--;
+    if (--sisa <= 0) { akhiriMatch('WAKTU HABIS'); return; }
+    animasiLempar();
+    updateParts();
+    if (breakT === 0) gila = sisa < 10 * 60;   // bola baru: fase akhir hanya bila memang sudah waktunya
+    return;
+  }
+  if (jeda > 0) { jeda--; animasiLempar(); updateParts(); return; }
   if (--sisa <= 0) { akhiriMatch('WAKTU HABIS'); return; }
+  if (!injury && sisa <= 15 * 60) {
+    // Injury time: 15 detik terakhir, daya tahan kedua jaring jadi 1.
+    injury = true;
+    NETL.hp = Math.min(NETL.hp, 1); NETR.hp = Math.min(NETR.hp, 1);
+    spanduk = { teks: 'INJURY TIME!', warna: '#ff5a5a', t: 0 };
+    info.textContent = 'INJURY TIME · 15 detik terakhir: daya tahan kedua jaring jadi 1!';
+  }
   if (!gila && (sisa < 10 * 60 || B.umur >= BURN_MAX * 0.75)) {
     gila = true;
-    spanduk = { teks: 'FASE AKHIR · BOLA LIAR!', warna: '#ff9f1c', t: 0 };
+    spanduk = { teks: 'FASE AKHIR!', warna: '#ff9f1c', t: 0 };
   }
   const g = pad();
   let ax = 0, jump = false, drop = false;
@@ -332,11 +383,7 @@ function step() {
   tendang(E, -1);
   // Jejak api bola: bara jatuh mengikuti gravitasi lalu padam.
   if (Math.abs(B.vx) + Math.abs(B.vy) > 3) parts.push({ x: B.x, y: B.y, vx: (Math.random() - 0.5) * 0.6, vy: 0.4, umur: 0, max: 20 + Math.random() * 12, warna: '#f80' });
-  for (let i = parts.length - 1; i >= 0; i--) {
-    const p = parts[i];
-    p.vy += 0.15; p.x += p.vx; p.y += p.vy;
-    if (++p.umur >= p.max || p.y > GROUND) parts.splice(i, 1);
-  }
+  updateParts();
   kenaTiang();
   for (const net of [NETR, NETL]) {
     const dalamX = B.x > Math.min(net.x, net.front) && B.x < Math.max(net.x, net.front);
@@ -344,9 +391,26 @@ function step() {
   }
   kenaJaring(NETR, true, 'KANAN');
   kenaJaring(NETL, false, 'KIRI');
-  // Bola menua: fase bakar naik seiring match; begitu habis terbakar, match berakhir
-  // dan skor + sisa daya tahan jaring dihitung (sinkron dengan timer 60 detik).
-  if (++B.umur >= BURN_MAX) { akhiriMatch('BOLA HABIS TERBAKAR'); return; }
+  // Bola menua: 5 fase bakar selama 15 detik; begitu habis terbakar, break time singkat
+  // lalu bola baru dilempar masuk — match hanya berakhir saat waktu habis.
+  if (!pilih && ++B.umur >= BURN_MAX) {
+    breakT = 150;   // ~2,5 detik: permainan berhenti, waktu match tetap berjalan
+    spanduk = { teks: 'BOLA BARU!', warna: '#ffd23f', t: 0 };
+    siapkanLemparan();
+    return;
+  }
+  // Bola tak disentuh kaki: apinya membesar, percikannya membakar pemain terakhir
+  // yang menyentuh bola — pemain tidak bisa menghindari bola dan mengulur waktu.
+  if (sentuhTerakhir && frame - sentuhTerakhir.frame > BAKAR_TENGGANG) {
+    const m = sentuhTerakhir.m;
+    m.hp -= BAKAR_DMG / 60;
+    if (frame % 6 === 0) parts.push({ x: m.x + (Math.random() - 0.5) * 34, y: m.y - 30 - Math.random() * 40, vx: (Math.random() - 0.5) * 0.8, vy: -0.8, umur: 0, max: 22 + Math.random() * 10, warna: '#f80' });
+    if (m.hp <= 0) {
+      m.hp = 0;
+      akhiriMatch(m === P ? 'ANDA TERBAKAR HABIS' : 'MUSUH TERBAKAR HABIS', m === P ? -1 : 1);
+      return;
+    }
+  }
   // TODO (Fangolier): stat AGI/INT/STR, batch match.
 }
 function gambarJaring(net, dariKiri) {
@@ -456,6 +520,17 @@ function draw() {
   cx.textAlign = 'right'; cx.fillText('JARING MUSUH', cv.width - 10, 36);
   for (let i = 0; i < NETL.max; i++) { rrect(10 + i * 17, 10, 13, 7, 3.5); cx.fillStyle = i < NETL.hp ? '#818cf8' : 'rgba(255,255,255,0.15)'; cx.fill(); }
   for (let i = 0; i < NETR.max; i++) { rrect(cv.width - 23 - i * 17, 10, 13, 7, 3.5); cx.fillStyle = i < NETR.hp ? '#818cf8' : 'rgba(255,255,255,0.15)'; cx.fill(); }
+  // HP pemain: bar tipis di bawah segmen jaring — berkurang bila bola dibiarkan tak disentuh.
+  function gambarHp(m, x, kanan) {
+    const w = 90, p = Math.max(0, m.hp / m.maxHp), bx = kanan ? x : x + 16;
+    cx.font = '600 8px ' + MONO; cx.textAlign = kanan ? 'right' : 'left'; cx.fillStyle = '#cbd5e1';
+    cx.fillText('HP', kanan ? x + w : x, 29);
+    rrect(bx, 22, w - 16, 7, 3.5); cx.fillStyle = 'rgba(255,255,255,0.15)'; cx.fill();
+    const bw = (w - 16) * p;
+    if (bw > 0) { rrect(kanan ? bx + (w - 16) - bw : bx, 22, bw, 7, 3.5); cx.fillStyle = p > 0.5 ? '#4ade80' : p > 0.25 ? '#fbbf24' : '#ef4444'; cx.fill(); }
+  }
+  gambarHp(P, 10, false);
+  gambarHp(E, 540, true);
   cx.font = '600 13px ' + MONO; cx.fillStyle = '#e5e7eb'; cx.textAlign = 'right';
   cx.fillText(Math.max(0, Math.ceil(sisa / 60)) + ' dtk', cv.width - 10, 62);
   cx.textAlign = 'center';
@@ -478,7 +553,12 @@ function draw() {
     cx.rotate(Math.sin(spanduk.t / 5) * 0.04);   // goyang miring ala kartun
     cx.scale(skala, skala);
     cx.globalAlpha = spanduk.t > 58 ? Math.max(0, 1 - (spanduk.t - 58) / 16) : 1;
-    cx.font = '800 64px Inter,system-ui,sans-serif'; cx.textAlign = 'center';
+    // Ukuran menyesuaikan lebar kanvas: tulisan panjang tidak lagi terpotong di tepi.
+    let ukuran = 44;
+    cx.font = '800 ' + ukuran + 'px Inter,system-ui,sans-serif';
+    const lebarSpanduk = cx.measureText(spanduk.teks).width;
+    if (lebarSpanduk > 600) ukuran = Math.max(20, Math.floor(ukuran * 600 / lebarSpanduk));
+    cx.font = '800 ' + ukuran + 'px Inter,system-ui,sans-serif'; cx.textAlign = 'center';
     cx.lineWidth = 10; cx.strokeStyle = 'rgba(0,0,0,0.75)';
     cx.strokeText(spanduk.teks, 0, 0);
     cx.fillStyle = spanduk.warna;
@@ -490,7 +570,8 @@ function draw() {
   if (over) {
     cx.fillStyle = 'rgba(3,3,8,0.78)'; cx.fillRect(0, 0, cv.width, cv.height);
     cx.fillStyle = '#fff'; cx.font = '800 40px Inter,system-ui,sans-serif'; cx.textAlign = 'center';
-    cx.fillText(skorP > skorE ? 'ANDA MENANG' : skorP < skorE ? 'ANDA KALAH' : 'SERI', cv.width / 2, 140);
+    const hAkhir = hasilAkhir === null ? (skorP > skorE ? 1 : skorP < skorE ? -1 : 0) : hasilAkhir;
+    cx.fillText(hAkhir > 0 ? 'ANDA MENANG' : hAkhir < 0 ? 'ANDA KALAH' : 'SERI', cv.width / 2, 140);
     cx.font = '600 22px "JetBrains Mono",ui-monospace,monospace';
     cx.fillText('Skor akhir ' + skorP + ' : ' + skorE, cv.width / 2, 180);
     cx.font = '600 15px Inter,system-ui,sans-serif'; cx.fillStyle = '#fbbf24';
@@ -512,6 +593,7 @@ function draw() {
   }
   gambarPilih();
 }
+siapkanLemparan();   // awal match: bola juga dilempar masuk dari tengah atas
 (function loop() { step(); draw(); requestAnimationFrame(loop); })();
 </script>
 </body>
